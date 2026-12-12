@@ -23,6 +23,14 @@ class RelayVpnService : VpnService() {
     @Volatile private var stopComplete = false
     private val stopLock = Any()
     private val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private var notificationDirectOnly = false
+    private var connectedSince = 0L
+    private val usageTick = object : Runnable {
+        override fun run() {
+            refreshUsageNotification()
+            mainHandler.postDelayed(this, USAGE_REFRESH_MS)
+        }
+    }
 
     companion object {
         // The Go engine is process-global, so cleanup must remain ordered across service instances.
@@ -50,6 +58,13 @@ class RelayVpnService : VpnService() {
         private const val VPN_ADDRESS = "10.99.0.2"
         private const val VPN_PREFIX = 24
         private const val VPN_MTU = 1500
+        private const val USAGE_REFRESH_MS = 5_000L
+
+        fun readUsage(): UsageSnapshot = UsageSnapshot(
+            Mobile.usageRequests(),
+            Mobile.usageBytesSent(),
+            Mobile.usageBytesReceived(),
+        )
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -66,7 +81,10 @@ class RelayVpnService : VpnService() {
 
         startGeneration++
 
-        startForeground(NOTIF_ID, buildNotification(url.isEmpty()))
+        notificationDirectOnly = url.isEmpty()
+        connectedSince = System.currentTimeMillis()
+        mainHandler.removeCallbacks(usageTick)
+        startForeground(NOTIF_ID, buildNotification(notificationDirectOnly))
         val gen = startGeneration
         starting = true
         transitioning = true
@@ -185,6 +203,13 @@ class RelayVpnService : VpnService() {
                 return
             }
             sendBroadcast(Intent(ACTION_STARTED).setPackage(packageName))
+            if (url.isNotEmpty()) {
+                mainHandler.post {
+                    if (generation != startGeneration) return@post
+                    mainHandler.removeCallbacks(usageTick)
+                    mainHandler.post(usageTick)
+                }
+            }
         } catch (e: Exception) {
             failStart(getString(R.string.error_relay_start_failed, e.message.orEmpty()), generation)
         }
@@ -201,6 +226,7 @@ class RelayVpnService : VpnService() {
 
         mainHandler.post {
             if (generation != startGeneration) return@post
+            mainHandler.removeCallbacks(usageTick)
             stopForeground(STOP_FOREGROUND_REMOVE)
             sendBroadcast(Intent(ACTION_ERROR).setPackage(packageName).putExtra(EXTRA_ERROR, message))
             stopSelfResult(latestStartId)
@@ -214,6 +240,9 @@ class RelayVpnService : VpnService() {
         }
         startGeneration++
         Log.i(TAG, "stopping relay")
+        mainHandler.removeCallbacks(usageTick)
+        // Record the last traffic before the engine stops.
+        UsageTracker.update(getSharedPreferences("config", MODE_PRIVATE), readUsage())
         val generation = startGeneration
         starting = false
         transitioning = true
@@ -241,6 +270,7 @@ class RelayVpnService : VpnService() {
     }
 
     override fun onDestroy() {
+        mainHandler.removeCallbacks(usageTick)
         startGeneration++
         starting = false
         transitioning = true
@@ -285,7 +315,19 @@ class RelayVpnService : VpnService() {
         }
     }
 
-    private fun buildNotification(directOnly: Boolean): Notification {
+    private fun refreshUsageNotification() {
+        if (notificationDirectOnly || !Mobile.isRunning()) return
+        val total = UsageTracker.update(getSharedPreferences("config", MODE_PRIVATE), readUsage())
+        val text = getString(
+            R.string.vpn_notification_usage,
+            java.text.NumberFormat.getIntegerInstance().format(total.requests),
+            UsageTracker.formatBytes(total.bytes),
+        )
+        getSystemService(NotificationManager::class.java)
+            .notify(NOTIF_ID, buildNotification(notificationDirectOnly, text))
+    }
+
+    private fun buildNotification(directOnly: Boolean, usageText: String? = null): Notification {
         createNotificationChannel()
         val openIntent = PendingIntent.getActivity(
             this, 0,
@@ -302,10 +344,10 @@ class RelayVpnService : VpnService() {
         } else {
             getString(R.string.vpn_notification_title)
         }
-        val text = if (directOnly) {
-            getString(R.string.direct_notification_text)
-        } else {
-            getString(R.string.vpn_notification_text)
+        val text = when {
+            directOnly -> getString(R.string.direct_notification_text)
+            usageText != null -> usageText
+            else -> getString(R.string.vpn_notification_text)
         }
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle(title)
@@ -314,6 +356,14 @@ class RelayVpnService : VpnService() {
             .setContentIntent(openIntent)
             .addAction(android.R.drawable.ic_media_pause, getString(R.string.btn_disconnect), stopIntent)
             .setOngoing(true)
+            // Show how long the connection has been on, so a forgotten VPN stands out.
+            .setWhen(connectedSince)
+            .setShowWhen(true)
+            .setUsesChronometer(true)
+            .setCategory(NotificationCompat.CATEGORY_SERVICE)
+            .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
+            // Usage updates replace the notification; only the first post may alert.
+            .setOnlyAlertOnce(true)
             .build()
     }
 

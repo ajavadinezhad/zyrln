@@ -664,13 +664,16 @@ func appsScriptRoundTrip(ctx context.Context, client *http.Client, appScriptURL,
 	if isRedirect(status) && location != "" {
 		req2, err := newFrontedGET(ctx, frontDomain, location, appScriptURL)
 		if err != nil {
+			recordUsage(payload, len(body))
 			return nil, err
 		}
 		status, _, body, errStr = doHTTP(noRedir, req2)
 		if errStr != "" {
+			recordUsage(payload, 0)
 			return nil, fmt.Errorf("relay redirect failed: %s", errStr)
 		}
 	}
+	recordUsage(payload, len(body))
 
 	if status < 200 || status >= 500 {
 		return nil, fmt.Errorf("relay returned %d: %s", status, previewBytes(body, 256))

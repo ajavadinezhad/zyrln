@@ -37,6 +37,12 @@ const (
 
 var DirectFronts = route.DirectFronts
 
+// Usage is the cumulative traffic sent through Google Apps Script.
+type Usage = appscript.Usage
+
+func UsageSnapshot() Usage { return appscript.UsageSnapshot() }
+func ResetUsage()          { appscript.ResetUsage() }
+
 func ActiveURLIdxLoad() int64   { return appscript.ActiveURLIdx.Load() }
 func ActiveURLIdxStore(v int64) { appscript.ActiveURLIdx.Store(v) }
 

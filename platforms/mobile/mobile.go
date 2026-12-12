@@ -263,6 +263,17 @@ func Stop() {
 	emitLog("system", "Proxy stopped")
 }
 
+// UsageRequests returns how many Apps Script executions carried traffic since
+// the process started. Health pings are not counted. The value only grows, so
+// callers compute per-session or per-day totals from differences.
+func UsageRequests() int64 { return core.UsageSnapshot().Requests }
+
+// UsageBytesSent returns bytes posted to Apps Script since the process started.
+func UsageBytesSent() int64 { return core.UsageSnapshot().BytesSent }
+
+// UsageBytesReceived returns bytes received from Apps Script since the process started.
+func UsageBytesReceived() int64 { return core.UsageSnapshot().BytesReceived }
+
 // IsRunning returns true if the proxy is currently running.
 func IsRunning() bool {
 	mu.Lock()

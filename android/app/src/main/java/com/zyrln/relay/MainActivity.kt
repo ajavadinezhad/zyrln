@@ -354,6 +354,7 @@ class MainActivity : AppCompatActivity() {
             val m = (elapsed % 3_600_000) / 60_000
             val s = (elapsed % 60_000) / 1_000
             binding.uptimeValue.text = getString(R.string.uptime_format, h, m, s)
+            if (s % 5 == 0L) refreshUsageNotice()
             uptimeHandler.postDelayed(this, 1_000)
         }
     }
@@ -1069,12 +1070,35 @@ class MainActivity : AppCompatActivity() {
         updateDirectBtn()
     }
 
+    /** Shows today's Google usage, or the quota/unavailable notice when one is active. */
+    private fun refreshUsageNotice() {
+        relayNoticeResource?.let {
+            binding.relayNotice.setText(it)
+            binding.relayNotice.setTextColor(ContextCompat.getColor(this, R.color.accent_error))
+            return
+        }
+        val total = UsageTracker.update(prefs, RelayVpnService.readUsage())
+        if (total.requests == 0L) {
+            binding.relayNotice.setText(R.string.relay_quota_unknown)
+            binding.relayNotice.setTextColor(ContextCompat.getColor(this, R.color.subtitle))
+            return
+        }
+        val near = UsageTracker.nearLimit(total)
+        val numbers = java.text.NumberFormat.getIntegerInstance()
+        binding.relayNotice.text = getString(
+            if (near) R.string.usage_today_warning else R.string.usage_today,
+            numbers.format(total.requests),
+            numbers.format(UsageTracker.PERSONAL_DAILY_REQUESTS),
+            UsageTracker.formatBytes(total.bytes),
+        )
+        binding.relayNotice.setTextColor(ContextCompat.getColor(this,
+            if (near) R.color.accent_error else R.color.subtitle))
+    }
+
     private fun updateDirectBtn() {
         val hasRelay = selectedUrl != null || activeUrl != null
         binding.relayNotice.visibility = if (hasRelay && !directOnlySelected) View.VISIBLE else View.GONE
-        binding.relayNotice.setText(relayNoticeResource ?: R.string.relay_quota_unknown)
-        binding.relayNotice.setTextColor(ContextCompat.getColor(this,
-            if (relayNoticeResource == null) R.color.subtitle else R.color.accent_error))
+        refreshUsageNotice()
         // Show ⚡ when a relay profile is selected, or direct-only card (status only — disabled).
         val relayContext = selectedUrl != null || activeUrl != null
         val showDirectToggle = directOnlySelected || relayContext

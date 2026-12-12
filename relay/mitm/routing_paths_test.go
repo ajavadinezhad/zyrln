@@ -1,7 +1,9 @@
 package mitm
 
 import (
+	"net"
 	"testing"
+	"time"
 
 	"zyrln/relay/appscript"
 	"zyrln/relay/route"
@@ -60,7 +62,22 @@ func TestRoutingMatrix_DesktopCONNECT_Outcomes(t *testing.T) {
 	}
 }
 
+// requireLiveNetwork skips tests that dial real public hosts when the
+// network is unavailable (offline sandboxes) or when running with -short.
+func requireLiveNetwork(t *testing.T, hostPort string) {
+	t.Helper()
+	if testing.Short() {
+		t.Skip("skipping live network test in -short mode")
+	}
+	c, err := net.DialTimeout("tcp", hostPort, 5*time.Second)
+	if err != nil {
+		t.Skipf("skipping: %s unreachable: %v", hostPort, err)
+	}
+	c.Close()
+}
+
 func TestRoutingMatrix_SOCKSBackend_DirectRelay(t *testing.T) {
+	requireLiveNetwork(t, "digikala.com:443")
 	route.SetDirectEnabled(true)
 	defer route.SetDirectEnabled(true)
 
@@ -76,6 +93,7 @@ func TestRoutingMatrix_SOCKSBackend_DirectRelay(t *testing.T) {
 }
 
 func TestRoutingMatrix_SOCKSBackend_RelayDirectOff(t *testing.T) {
+	requireLiveNetwork(t, "digikala.com:443")
 	route.SetDirectEnabled(false)
 	defer route.SetDirectEnabled(true)
 

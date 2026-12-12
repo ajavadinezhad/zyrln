@@ -138,7 +138,7 @@ func (h *tunnelHub) handle(ctx context.Context, req tunnelRequest, timeout time.
 		if h.get(req.ID) != nil {
 			return tunnelResponse{Error: "session exists"}
 		}
-		dialer := net.Dialer{Timeout: minDuration(timeout, 15 * time.Second)}
+		dialer := net.Dialer{Timeout: minDuration(timeout, 15*time.Second)}
 		conn, err := dialer.DialContext(ctx, tunnelDialNetwork(req.Target), req.Target)
 		if err != nil {
 			return tunnelResponse{Error: err.Error()}

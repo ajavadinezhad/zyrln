@@ -14,9 +14,9 @@ func TestIsUploadRequest(t *testing.T) {
 		{
 			name: "multipart post",
 			item: &coalescerItem{
-				method: "POST",
+				method:    "POST",
 				targetURL: "https://www.youtube.com/upload",
-				headers: map[string]string{"Content-Type": "multipart/form-data; boundary=x"},
+				headers:   map[string]string{"Content-Type": "multipart/form-data; boundary=x"},
 			},
 			want: true,
 		},
@@ -109,7 +109,7 @@ func TestBatchRelayTimeout_UsesLargestBody(t *testing.T) {
 	base := 30 * time.Second
 	batch := []*coalescerItem{
 		{body: make([]byte, 1024)},
-		{body: make([]byte, 15 * 1024 * 1024)},
+		{body: make([]byte, 15*1024*1024)},
 	}
 	got := batchRelayTimeout(base, batch)
 	want := relayTimeoutForBody(base, 15*1024*1024)

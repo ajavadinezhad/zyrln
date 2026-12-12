@@ -37,33 +37,33 @@ const (
 
 var DirectFronts = route.DirectFronts
 
-func ActiveURLIdxLoad() int64 { return appscript.ActiveURLIdx.Load() }
+func ActiveURLIdxLoad() int64   { return appscript.ActiveURLIdx.Load() }
 func ActiveURLIdxStore(v int64) { appscript.ActiveURLIdx.Store(v) }
 
 func SetOnRequest(f func(method, url string)) { log.OnRequest = f }
 func SetLogFunc(f func(level, msg string))    { log.SetLogFunc(f) }
-func Log(level, format string, args ...any)    { log.Log(level, format, args...) }
+func Log(level, format string, args ...any)   { log.Log(level, format, args...) }
 
 func SetSocketProtectFunc(fn func(fd int) error) { netdial.SetSocketProtectFunc(fn) }
-func SetDirectEnabled(v bool)              { route.SetDirectEnabled(v) }
-func GetDirectEnabled() bool               { return route.GetDirectEnabled() }
-func SetCacheDir(dir string)               { route.SetCacheDir(dir) }
+func SetDirectEnabled(v bool)                    { route.SetDirectEnabled(v) }
+func GetDirectEnabled() bool                     { return route.GetDirectEnabled() }
+func SetCacheDir(dir string)                     { route.SetCacheDir(dir) }
 
-func ParseURLList(raw string) []string                      { return appscript.ParseURLList(raw) }
-func NewHTTPClient(timeout time.Duration) *http.Client      { return appscript.NewHTTPClient(timeout) }
-func GenerateCA(certPath, keyPath string) error             { return mitm.GenerateCA(certPath, keyPath) }
+func ParseURLList(raw string) []string                        { return appscript.ParseURLList(raw) }
+func NewHTTPClient(timeout time.Duration) *http.Client        { return appscript.NewHTTPClient(timeout) }
+func GenerateCA(certPath, keyPath string) error               { return mitm.GenerateCA(certPath, keyPath) }
 func LoadCA(certPath, keyPath string) (*CertAuthority, error) { return mitm.LoadCA(certPath, keyPath) }
 
-func HostFromConnectTarget(hostport string) string            { return route.HostFromConnectTarget(hostport) }
-func ConnectRouteForHost(host string) ConnectRoute            { return route.ConnectRouteForHost(host) }
+func HostFromConnectTarget(hostport string) string { return route.HostFromConnectTarget(hostport) }
+func ConnectRouteForHost(host string) ConnectRoute { return route.ConnectRouteForHost(host) }
 func ApplyBypassConnect(clientConn net.Conn, targetHostport string, r ConnectRoute) bool {
 	return route.ApplyBypassConnect(clientConn, targetHostport, r)
 }
 func ConnFromReadWriter(rw io.ReadWriter) net.Conn { return route.ConnFromReadWriter(rw) }
 
-func IsGoogleDomain(host string) bool          { return route.IsGoogleDomain(host) }
-func ShouldUseDomesticBypass(host string) bool { return route.ShouldUseDomesticBypass(host) }
-func EnsureDomesticRules()                     { route.EnsureDomesticRules() }
+func IsGoogleDomain(host string) bool           { return route.IsGoogleDomain(host) }
+func ShouldUseDomesticBypass(host string) bool  { return route.ShouldUseDomesticBypass(host) }
+func EnsureDomesticRules()                      { route.EnsureDomesticRules() }
 func DialFragment(addr string) (net.Conn, bool) { return route.DialFragment(addr) }
 
 func DirectProfiles() []route.DirectProfile { return route.DirectProfiles() }

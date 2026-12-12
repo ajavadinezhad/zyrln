@@ -143,7 +143,7 @@ func HandlePlainConnect(clientConn net.Conn, targetHost string) {
 func dialProtectedTCP(targetHost string) (net.Conn, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
-	return netdial.ProtectedDialer(15 * time.Second).DialContext(ctx, "tcp", targetHost)
+	return netdial.ProtectedDialer(15*time.Second).DialContext(ctx, "tcp", targetHost)
 }
 
 // DialProtectedTCPConn dials via the protected dialer (VpnService.protect on Android).

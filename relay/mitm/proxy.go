@@ -298,7 +298,7 @@ func handleConnect(w http.ResponseWriter, r *http.Request, coal *appscript.Coale
 		if applyConnectBypass(rawConn, certHost, r.Host) {
 			return
 		}
-		serverConn, err := netdial.ProtectedDialer(15 * time.Second).DialContext(r.Context(), "tcp", r.Host)
+		serverConn, err := netdial.ProtectedDialer(15*time.Second).DialContext(r.Context(), "tcp", r.Host)
 		if err != nil {
 			_, _ = rawConn.Write([]byte("HTTP/1.1 502 Bad Gateway\r\n\r\n"))
 			return

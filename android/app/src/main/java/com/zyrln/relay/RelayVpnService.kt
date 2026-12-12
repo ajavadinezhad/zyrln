@@ -323,6 +323,10 @@ class RelayVpnService : VpnService() {
             java.text.NumberFormat.getIntegerInstance().format(total.requests),
             UsageTracker.formatBytes(total.bytes),
         )
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            return
+        }
         getSystemService(NotificationManager::class.java)
             .notify(NOTIF_ID, buildNotification(notificationDirectOnly, text))
     }

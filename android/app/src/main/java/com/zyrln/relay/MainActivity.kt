@@ -71,11 +71,31 @@ class MainActivity : AppCompatActivity() {
         prepareVpnConnection()
     }
 
+    private val notificationPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { _ ->
+        // Connecting works either way; without permission Android hides the connected notification.
+        requestLocalNetworkThenVpn()
+    }
+
     private fun requestConnectionPermissions() {
         connectionPending = true
         relayNoticeResource = null
         binding.relayNotice.visibility = View.GONE
         refreshList(running = false)
+        // Ask once: Android 13+ hides the connected notification without this permission,
+        // which makes it easy to forget Zyrln is still running.
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU &&
+            !prefs.getBoolean("notification_permission_asked", false) &&
+            ContextCompat.checkSelfPermission(this, android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            prefs.edit { putBoolean("notification_permission_asked", true) }
+            notificationPermissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            requestLocalNetworkThenVpn()
+        }
+    }
+
+    private fun requestLocalNetworkThenVpn() {
         if (android.os.Build.VERSION.SDK_INT >= 37 &&
             prefs.getBoolean("direct_enabled", true) &&
             ContextCompat.checkSelfPermission(this, android.Manifest.permission.ACCESS_LOCAL_NETWORK) != android.content.pm.PackageManager.PERMISSION_GRANTED) {

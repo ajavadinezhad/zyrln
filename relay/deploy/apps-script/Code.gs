@@ -25,6 +25,9 @@ function doPost(e) {
     if (req.t && typeof req.t === "object" && !Array.isArray(req.t) && req.t.op === "ping") {
       return json_({ ok: true });
     }
+    if (req.t && typeof req.t === "object" && !Array.isArray(req.t) && req.t.op === "usage") {
+      return json_(doUsage_(req.t));
+    }
     if (req.t && typeof req.t === "object" && !Array.isArray(req.t)) {
       return doTunnel_(req);
     }
@@ -38,6 +41,49 @@ function doPost(e) {
   } catch (err) {
     return json_({ e: String(err) });
   }
+}
+
+// Google's daily quotas run on a 24-hour window that starts with the first
+// request, so the shared total restarts 24 hours after its window began.
+const USAGE_WINDOW_MS = 24 * 60 * 60 * 1000;
+const USAGE_PROPERTY = "zyrln_usage";
+
+// doUsage_ adds one app's recent traffic to the account-wide total kept in
+// script properties and returns the total. It makes no URL fetch, so it does
+// not spend the URL Fetch quota it reports on.
+function doUsage_(t) {
+  const addRequests = usageNumber_(t.n);
+  const addBytes = usageNumber_(t.b);
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(5000)) {
+    return { ok: false, e: "usage busy" };
+  }
+  try {
+    const props = PropertiesService.getScriptProperties();
+    const now = Date.now();
+    let usage = { since: 0, n: 0, b: 0 };
+    try {
+      usage = JSON.parse(props.getProperty(USAGE_PROPERTY) || "{}");
+    } catch (_) {
+      usage = {};
+    }
+    if (!usage.since || now - usage.since >= USAGE_WINDOW_MS) {
+      usage = { since: addRequests > 0 ? now : 0, n: 0, b: 0 };
+    }
+    usage.n = (usage.n || 0) + addRequests;
+    usage.b = (usage.b || 0) + addBytes;
+    if (addRequests > 0 || addBytes > 0) {
+      props.setProperty(USAGE_PROPERTY, JSON.stringify(usage));
+    }
+    return { ok: true, n: usage.n, b: usage.b, since: usage.since };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function usageNumber_(value) {
+  const n = Math.floor(Number(value) || 0);
+  return n > 0 && n < 1e12 ? n : 0;
 }
 
 function tunnelURL_() {

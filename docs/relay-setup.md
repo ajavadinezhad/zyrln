@@ -83,6 +83,8 @@ const EXIT_RELAY_KEY = "YOUR_EXIT_KEY";
 
 **After editing a published script:** use **Deploy → Manage deployments → Edit (pencil) → New version → Deploy**. Saving in the editor alone does not update the deployed version.
 
+**Shared usage count (2.1-pre-3 and later):** the current `Code.gs` keeps one usage total for everyone using the deployment, on Google's 24-hour quota window. Apps then show "Google use on this account". With an older script, apps fall back to counting only their own device. To upgrade, paste the new `Code.gs`, keep your settings at the top, and publish a new version as above.
+
 ## 4. Create your app config
 
 In Zyrln, choose **+**, enter the Google web app URL and app key, then save and connect. You can export the saved profile from the app if you want to share it privately.

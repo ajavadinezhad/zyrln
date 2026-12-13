@@ -60,6 +60,13 @@ class RelayVpnService : VpnService() {
         private const val VPN_MTU = 1500
         private const val USAGE_REFRESH_MS = 5_000L
 
+        fun readAccountUsage(): AccountUsage = AccountUsage(
+            Mobile.accountUsageRequests(),
+            Mobile.accountUsageBytes(),
+            Mobile.accountUsageSince(),
+            Mobile.accountUsageUpdatedAt(),
+        )
+
         fun readUsage(): UsageSnapshot = UsageSnapshot(
             Mobile.usageRequests(),
             Mobile.usageBytesSent(),
@@ -317,12 +324,15 @@ class RelayVpnService : VpnService() {
 
     private fun refreshUsageNotification() {
         if (notificationDirectOnly || !Mobile.isRunning()) return
-        val total = UsageTracker.update(getSharedPreferences("config", MODE_PRIVATE), readUsage())
-        val text = getString(
-            R.string.vpn_notification_usage,
-            java.text.NumberFormat.getIntegerInstance().format(total.requests),
-            UsageTracker.formatBytes(total.bytes),
-        )
+        val prefs = getSharedPreferences("config", MODE_PRIVATE)
+        val total = UsageTracker.update(prefs, readUsage())
+        val account = UsageTracker.account(prefs, readAccountUsage())
+        val numbers = java.text.NumberFormat.getIntegerInstance()
+        val text = if (account != null) {
+            getString(R.string.vpn_notification_usage_account, numbers.format(account.requests), UsageTracker.formatBytes(account.bytes))
+        } else {
+            getString(R.string.vpn_notification_usage, numbers.format(total.requests), UsageTracker.formatBytes(total.bytes))
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
             return

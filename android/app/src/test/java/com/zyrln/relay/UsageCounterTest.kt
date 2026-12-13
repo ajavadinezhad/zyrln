@@ -43,4 +43,13 @@ class UsageCounterTest {
         assertEquals("1.5 KB", UsageTracker.formatBytes(1536))
         assertEquals("2.0 MB", UsageTracker.formatBytes(2L * 1024 * 1024))
     }
+
+    @Test fun accountUsageCurrentOnlyInsideWindow() {
+        val since = 1_000_000L
+        val u = AccountUsage(10, 20, since, since + 5)
+        assertTrue(u.current(since + 60_000))
+        assertFalse(u.current(since + UsageTracker.WINDOW_MS))
+        assertFalse(AccountUsage(10, 20, 0, 5).current(since))
+        assertFalse(AccountUsage(10, 20, since, 0).current(since + 1))
+    }
 }

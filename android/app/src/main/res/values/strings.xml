@@ -88,5 +88,9 @@
     <string name="relay_quota_unknown">Google quota: remaining amount unavailable</string>
     <string name="usage_today">Google use today on this phone: %1$s of about %2$s requests · %3$s</string>
     <string name="usage_today_warning">Google use today on this phone: %1$s of about %2$s requests · %3$s. Close to the daily limit for a personal Google account.</string>
+    <string name="usage_account">Google use on this account: %1$s of about %2$s requests · %3$s · resets in %4$s</string>
+    <string name="usage_account_warning">Google use on this account: %1$s of about %2$s requests · %3$s · resets in %4$s. Close to the daily limit for a personal Google account.</string>
+    <string name="usage_reset_in">%1$d h %2$d min</string>
+    <string name="vpn_notification_usage_account">Account: %1$s Google requests · %2$s</string>
     <string name="vpn_notification_usage">Today: %1$s Google requests · %2$s</string>
 </resources>

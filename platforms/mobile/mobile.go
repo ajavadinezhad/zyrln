@@ -174,6 +174,7 @@ func StartTunnel(appScriptURL, authKey, listenAddr string) string {
 	}
 
 	lastErr = ""
+	startUsageReporterLocked()
 	emitLog("system", fmt.Sprintf("Tunnel proxy started on %s", listenAddr))
 	return ""
 }
@@ -258,6 +259,7 @@ func Stop() {
 		_ = server.Close()
 		server = nil
 	}
+	stopUsageReporterLocked()
 	tunnel.StopActiveTunnel()
 	stopTUNLocked()
 	emitLog("system", "Proxy stopped")

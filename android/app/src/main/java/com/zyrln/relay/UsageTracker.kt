@@ -54,11 +54,28 @@ class UsageCounter(
     }
 }
 
+/**
+ * Account-wide usage kept by the Apps Script deployment, shared by every app
+ * that uses it. [sinceMs] starts Google's 24-hour quota window.
+ */
+data class AccountUsage(val requests: Long, val bytes: Long, val sinceMs: Long, val updatedMs: Long) {
+    fun resetAtMs(): Long = sinceMs + UsageTracker.WINDOW_MS
+
+    /** True while the reported window is still running. */
+    fun current(nowMs: Long): Boolean = updatedMs > 0 && sinceMs > 0 && nowMs < resetAtMs()
+}
+
 /** Persists the daily Google usage total in the app's preferences. */
 object UsageTracker {
     /** Daily URL Fetch quota for a personal Google account; Workspace accounts get more. */
     const val PERSONAL_DAILY_REQUESTS = 20_000L
     const val WARN_FRACTION = 0.8
+    const val WINDOW_MS = 24L * 60 * 60 * 1000
+
+    private const val KEY_ACC_REQ = "usage_account_requests"
+    private const val KEY_ACC_BYTES = "usage_account_bytes"
+    private const val KEY_ACC_SINCE = "usage_account_since"
+    private const val KEY_ACC_UPDATED = "usage_account_updated"
 
     private const val KEY_DAY = "usage_day"
     private const val KEY_REQ = "usage_today_requests"
@@ -86,8 +103,34 @@ object UsageTracker {
         return total
     }
 
-    fun nearLimit(total: UsageSnapshot): Boolean =
-        total.requests >= (PERSONAL_DAILY_REQUESTS * WARN_FRACTION).toLong()
+    fun nearLimit(total: UsageSnapshot): Boolean = nearLimit(total.requests)
+
+    fun nearLimit(requests: Long): Boolean =
+        requests >= (PERSONAL_DAILY_REQUESTS * WARN_FRACTION).toLong()
+
+    /**
+     * Saves a fresh account total from the engine (if any) and returns the
+     * stored one when its quota window is still running, so it survives
+     * disconnects and app restarts.
+     */
+    fun account(prefs: SharedPreferences, live: AccountUsage, nowMs: Long = System.currentTimeMillis()): AccountUsage? {
+        val stored = AccountUsage(
+            prefs.getLong(KEY_ACC_REQ, 0),
+            prefs.getLong(KEY_ACC_BYTES, 0),
+            prefs.getLong(KEY_ACC_SINCE, 0),
+            prefs.getLong(KEY_ACC_UPDATED, 0),
+        )
+        val best = if (live.updatedMs > stored.updatedMs) {
+            prefs.edit {
+                putLong(KEY_ACC_REQ, live.requests)
+                putLong(KEY_ACC_BYTES, live.bytes)
+                putLong(KEY_ACC_SINCE, live.sinceMs)
+                putLong(KEY_ACC_UPDATED, live.updatedMs)
+            }
+            live
+        } else stored
+        return best.takeIf { it.current(nowMs) }
+    }
 
     fun today(): String = SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(Date())
 

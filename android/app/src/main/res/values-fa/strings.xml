@@ -83,5 +83,9 @@
     <string name="relay_quota_unknown">سهمیهٔ گوگل: مقدار باقی‌مانده مشخص نیست</string>
     <string name="usage_today">مصرف امروز گوگل در این گوشی: %1$s از حدود %2$s درخواست · %3$s</string>
     <string name="usage_today_warning">مصرف امروز گوگل در این گوشی: %1$s از حدود %2$s درخواست · %3$s. به سقف روزانهٔ حساب شخصی گوگل نزدیک شده‌اید.</string>
+    <string name="usage_account">مصرف گوگل در این حساب: %1$s از حدود %2$s درخواست · %3$s · بازنشانی تا %4$s دیگر</string>
+    <string name="usage_account_warning">مصرف گوگل در این حساب: %1$s از حدود %2$s درخواست · %3$s · بازنشانی تا %4$s دیگر. به سقف روزانهٔ حساب شخصی گوگل نزدیک شده‌اید.</string>
+    <string name="usage_reset_in">%1$d ساعت و %2$d دقیقه</string>
+    <string name="vpn_notification_usage_account">حساب: %1$s درخواست گوگل · %2$s</string>
     <string name="vpn_notification_usage">امروز: %1$s درخواست گوگل · %2$s</string>
 </resources>

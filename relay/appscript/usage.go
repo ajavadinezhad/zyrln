@@ -45,10 +45,16 @@ func recordUsage(payload string, received int) {
 	usageReceived.Add(int64(received))
 }
 
-// isPingPayload reports whether payload is a small health-check request.
+// isPingPayload reports whether payload is a small health-check or usage
+// report request. Apps Script answers both without a URL fetch.
 func isPingPayload(payload string) bool {
 	if len(payload) > 512 {
 		return false
 	}
-	return strings.Contains(payload, `"op":"ping"`) || strings.Contains(payload, `"op": "ping"`)
+	for _, op := range []string{"ping", "usage"} {
+		if strings.Contains(payload, `"op":"`+op+`"`) || strings.Contains(payload, `"op": "`+op+`"`) {
+			return true
+		}
+	}
+	return false
 }

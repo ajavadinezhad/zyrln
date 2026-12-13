@@ -213,3 +213,13 @@ func TestSetDirectEnabled_Wrapper(t *testing.T) {
 		t.Fatal("expected direct enabled")
 	}
 }
+
+func TestAccountUsage_ZeroBeforeAnyReport(t *testing.T) {
+	Stop()
+	if AccountUsageUpdatedAt() != 0 && usageReporter == nil {
+		t.Fatal("updated-at must be zero without a reporter")
+	}
+	if usageReporter == nil && (AccountUsageRequests() != 0 || AccountUsageBytes() != 0 || AccountUsageSince() != 0) {
+		t.Fatal("account usage must be zero without a reporter")
+	}
+}

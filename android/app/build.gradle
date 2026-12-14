@@ -61,6 +61,12 @@ android {
     }
 
 
+    installation {
+        // Grant runtime permissions (notifications on Android 13+) when Gradle installs
+        // builds for instrumentation tests, so no permission dialog blocks UI automation.
+        installOptions.add("-g")
+    }
+
     buildFeatures {
         buildConfig true
         viewBinding true

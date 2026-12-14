@@ -86,9 +86,9 @@ func adoptOrCreateTunnelClient(client *http.Client, appScriptURLs []string, fron
 }
 
 var (
-	prewarmMu      sync.Mutex
-	prewarmClient  *TunnelClient
-	prewarmSig     string
+	prewarmMu     sync.Mutex
+	prewarmClient *TunnelClient
+	prewarmSig    string
 )
 
 func prewarmKey(urls []string, authKey string) string {

@@ -9,7 +9,7 @@ import (
 )
 
 const (
-	dnsTimeout   = 5 * time.Second
+	dnsTimeout     = 5 * time.Second
 	maxDNSInflight = 32
 )
 

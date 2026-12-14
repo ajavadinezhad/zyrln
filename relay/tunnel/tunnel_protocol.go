@@ -15,6 +15,7 @@ const (
 	TunnelOpRX    = "rx"
 	TunnelOpClose = "close"
 	TunnelOpPing  = "ping"
+	TunnelOpUsage = "usage"
 
 	// Idle RX long-poll backoff (background reader goroutine).
 	tunnelMinReadWait = 500 * time.Millisecond
@@ -50,6 +51,9 @@ type TunnelRequest struct {
 	Target string `json:"target,omitempty"`
 	Data   string `json:"data,omitempty"`
 	WaitMS int    `json:"wait_ms,omitempty"`
+	// Count and Bytes carry an app's recent traffic for the "usage" op.
+	Count int64 `json:"n,omitempty"`
+	Bytes int64 `json:"b,omitempty"`
 }
 
 // TunnelResponse is returned by Apps Script and the VPS /tunnel handler.
@@ -57,6 +61,11 @@ type TunnelResponse struct {
 	OK    bool   `json:"ok"`
 	Data  string `json:"data,omitempty"`
 	Error string `json:"e,omitempty"`
+	// Count, Bytes and Since return the account-wide total for the "usage" op.
+	// Since is the start of Google's 24-hour quota window in Unix milliseconds.
+	Count int64 `json:"n,omitempty"`
+	Bytes int64 `json:"b,omitempty"`
+	Since int64 `json:"since,omitempty"`
 }
 
 // ValidTunnelTarget reports whether target is a host:port suitable for TCP dial.

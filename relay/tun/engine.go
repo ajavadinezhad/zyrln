@@ -13,12 +13,12 @@ import (
 
 // Engine reads IPv4 packets from a TUN fd and forwards TCP to the tunnel/direct dialer.
 type Engine struct {
-	tun     *os.File
-	cfg     Config
-	flows   map[flowKey]*tcpFlow
-	mu      sync.Mutex
-	writeMu sync.Mutex
-	dnsSem  chan struct{}
+	tun      *os.File
+	cfg      Config
+	flows    map[flowKey]*tcpFlow
+	mu       sync.Mutex
+	writeMu  sync.Mutex
+	dnsSem   chan struct{}
 	ctx      context.Context
 	cancel   context.CancelFunc
 	wg       sync.WaitGroup

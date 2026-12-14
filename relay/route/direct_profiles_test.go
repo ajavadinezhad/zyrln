@@ -328,7 +328,10 @@ func startTLSServer(t *testing.T) (addr string, certPool *x509.CertPool) {
 			if err != nil {
 				return
 			}
-			go func(c net.Conn) { defer c.Close(); tls.Server(c, &tls.Config{Certificates: []tls.Certificate{tlsCert}}).Handshake() }(conn)
+			go func(c net.Conn) {
+				defer c.Close()
+				tls.Server(c, &tls.Config{Certificates: []tls.Certificate{tlsCert}}).Handshake()
+			}(conn)
 		}
 	}()
 	return ln.Addr().String(), pool

@@ -71,11 +71,31 @@ class MainActivity : AppCompatActivity() {
         prepareVpnConnection()
     }
 
+    private val notificationPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { _ ->
+        // Connecting works either way; without permission Android hides the connected notification.
+        requestLocalNetworkThenVpn()
+    }
+
     private fun requestConnectionPermissions() {
         connectionPending = true
         relayNoticeResource = null
         binding.relayNotice.visibility = View.GONE
         refreshList(running = false)
+        // Ask once: Android 13+ hides the connected notification without this permission,
+        // which makes it easy to forget Zyrln is still running.
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU &&
+            !prefs.getBoolean("notification_permission_asked", false) &&
+            ContextCompat.checkSelfPermission(this, android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            prefs.edit { putBoolean("notification_permission_asked", true) }
+            notificationPermissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            requestLocalNetworkThenVpn()
+        }
+    }
+
+    private fun requestLocalNetworkThenVpn() {
         if (android.os.Build.VERSION.SDK_INT >= 37 &&
             prefs.getBoolean("direct_enabled", true) &&
             ContextCompat.checkSelfPermission(this, android.Manifest.permission.ACCESS_LOCAL_NETWORK) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
@@ -354,6 +374,7 @@ class MainActivity : AppCompatActivity() {
             val m = (elapsed % 3_600_000) / 60_000
             val s = (elapsed % 60_000) / 1_000
             binding.uptimeValue.text = getString(R.string.uptime_format, h, m, s)
+            if (s % 5 == 0L) refreshUsageNotice()
             uptimeHandler.postDelayed(this, 1_000)
         }
     }
@@ -1069,12 +1090,51 @@ class MainActivity : AppCompatActivity() {
         updateDirectBtn()
     }
 
+    /** Shows today's Google usage, or the quota/unavailable notice when one is active. */
+    private fun refreshUsageNotice() {
+        relayNoticeResource?.let {
+            binding.relayNotice.setText(it)
+            binding.relayNotice.setTextColor(ContextCompat.getColor(this, R.color.accent_error))
+            return
+        }
+        val total = UsageTracker.update(prefs, RelayVpnService.readUsage())
+        val account = UsageTracker.account(prefs, RelayVpnService.readAccountUsage())
+        if (account != null) {
+            val near = UsageTracker.nearLimit(account.requests)
+            val numbers = java.text.NumberFormat.getIntegerInstance()
+            val left = (account.resetAtMs() - System.currentTimeMillis()).coerceAtLeast(0)
+            binding.relayNotice.text = getString(
+                if (near) R.string.usage_account_warning else R.string.usage_account,
+                numbers.format(account.requests),
+                numbers.format(UsageTracker.PERSONAL_DAILY_REQUESTS),
+                UsageTracker.formatBytes(account.bytes),
+                getString(R.string.usage_reset_in, left / 3_600_000, (left % 3_600_000) / 60_000),
+            )
+            binding.relayNotice.setTextColor(ContextCompat.getColor(this,
+                if (near) R.color.accent_error else R.color.subtitle))
+            return
+        }
+        if (total.requests == 0L) {
+            binding.relayNotice.setText(R.string.relay_quota_unknown)
+            binding.relayNotice.setTextColor(ContextCompat.getColor(this, R.color.subtitle))
+            return
+        }
+        val near = UsageTracker.nearLimit(total)
+        val numbers = java.text.NumberFormat.getIntegerInstance()
+        binding.relayNotice.text = getString(
+            if (near) R.string.usage_today_warning else R.string.usage_today,
+            numbers.format(total.requests),
+            numbers.format(UsageTracker.PERSONAL_DAILY_REQUESTS),
+            UsageTracker.formatBytes(total.bytes),
+        )
+        binding.relayNotice.setTextColor(ContextCompat.getColor(this,
+            if (near) R.color.accent_error else R.color.subtitle))
+    }
+
     private fun updateDirectBtn() {
         val hasRelay = selectedUrl != null || activeUrl != null
         binding.relayNotice.visibility = if (hasRelay && !directOnlySelected) View.VISIBLE else View.GONE
-        binding.relayNotice.setText(relayNoticeResource ?: R.string.relay_quota_unknown)
-        binding.relayNotice.setTextColor(ContextCompat.getColor(this,
-            if (relayNoticeResource == null) R.color.subtitle else R.color.accent_error))
+        refreshUsageNotice()
         // Show ⚡ when a relay profile is selected, or direct-only card (status only — disabled).
         val relayContext = selectedUrl != null || activeUrl != null
         val showDirectToggle = directOnlySelected || relayContext

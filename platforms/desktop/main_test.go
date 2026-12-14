@@ -816,15 +816,15 @@ func TestProfileDisplayName_FallbackNoURL(t *testing.T) {
 
 func TestApplyProfileConfig_MergesProfileOverrides(t *testing.T) {
 	base := map[string]string{
-		"listen":                 "127.0.0.1:8085",
-		"fronted-appscript-url":  "https://old.example/exec",
-		"auth-key":               "old-key",
+		"listen":                "127.0.0.1:8085",
+		"fronted-appscript-url": "https://old.example/exec",
+		"auth-key":              "old-key",
 	}
 	profile := map[string]string{
-		"name":                   "Work",
-		"listen":                 "127.0.0.1:9999",
-		"fronted-appscript-url":  "https://new.example/exec",
-		"auth-key":               "new-key",
+		"name":                  "Work",
+		"listen":                "127.0.0.1:9999",
+		"fronted-appscript-url": "https://new.example/exec",
+		"auth-key":              "new-key",
 	}
 	got := applyProfileConfig(base, profile)
 	if got["listen"] != "127.0.0.1:8085" {

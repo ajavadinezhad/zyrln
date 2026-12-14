@@ -20,7 +20,7 @@ type tunnelTestStack struct {
 	appsURL  string
 	front    string
 	client   *http.Client
-	cleanup func()
+	cleanup  func()
 }
 
 func (s *tunnelTestStack) Close() {

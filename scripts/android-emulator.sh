@@ -38,4 +38,6 @@ fi
 APK="$ROOT/android/app/build/outputs/apk/debug/zyrln-$(cat "$ROOT/VERSION")-debug.apk"
 [[ -f "$APK" ]] || { echo "Build first with: scripts/android-emulator.sh --build"; exit 1; }
 adb -s "$SERIAL" install -r "$APK"
+# Android 13+ asks for notification permission on first Connect; pre-grant it for test runs.
+adb -s "$SERIAL" shell pm grant com.zyrln.relay.debug android.permission.POST_NOTIFICATIONS 2>/dev/null || true
 adb -s "$SERIAL" shell am start -n com.zyrln.relay.debug/com.zyrln.relay.MainActivity

@@ -13,6 +13,7 @@ api=run('shell','getprop','ro.build.version.sdk').stdout.strip();a.report_dir.mk
 version=(repo/'VERSION').read_text().strip();app=repo/'android/app/build/outputs/apk/debug'/f'zyrln-{version}-debug.apk';test=repo/'android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk'
 for apk in [app,test]:
  r=run('install','-r',str(apk));assert r.returncode==0 and 'Success' in r.stdout,'APK install failed'
+run('shell','pm','grant','com.zyrln.relay.debug','android.permission.POST_NOTIFICATIONS')
 run('shell','run-as','com.zyrln.relay.debug','rm','-f','files/direct-live-trace.txt','files/direct-live-browser.png','files/direct-live-browser.xml')
 args=['shell','am','instrument','-w','-r','-e','class','com.zyrln.relay.DirectModeLiveTest','-e','direct_live','true']
 if a.browser:args+=['-e','direct_browser','true']

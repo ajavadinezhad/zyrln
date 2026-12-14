@@ -11,6 +11,7 @@ if avd not in ['Zyrln_API_28','Zyrln_API_34']:p.error('This test modifies prefer
 a.report_dir.mkdir(parents=True,exist_ok=True);version=(repo/'VERSION').read_text().strip();app=repo/'android/app/build/outputs/apk/debug'/f'zyrln-{version}-debug.apk';test=repo/'android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk'
 for apk in [app,test]:
  r=run('install','-r',str(apk));assert r.returncode==0 and 'Success' in r.stdout, 'APK install failed'
+run('shell','pm','grant','com.zyrln.relay.debug','android.permission.POST_NOTIFICATIONS')
 run('shell','run-as','com.zyrln.relay.debug','rm','-f','files/connection-edges-result.txt','files/lifecycle-edges-result.txt')
 run('shell','run-as','com.zyrln.relay.debug','rm','-f',*[f'/sdcard/Android/data/com.zyrln.relay.debug/files/{name}' for name in ['quota-notice.png','connection-edges-failure.png','lifecycle-edges-failure.png']])
 classes='com.zyrln.relay.ConnectionEdgesTest,com.zyrln.relay.LifecycleEdgesTest'

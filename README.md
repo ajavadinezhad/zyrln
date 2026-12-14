@@ -6,7 +6,7 @@ Zyrln helps you access blocked sites through Google. Use a config from someone y
 
 ## Quick start
 
-**Have a config?** [Download the Android preview](https://github.com/ajavadinezhad/zyrln/releases/download/v2.1-pre-1/zyrln-2.1-pre-1-android.apk). Copy the config, open Zyrln, tap **Import from Clipboard**, then **Connect**. Allow the VPN prompt the first time. On a computer, see [desktop setup](#windows-linux-or-macos).
+**Have a config?** [Download the Android preview](https://github.com/ajavadinezhad/zyrln/releases/download/v2.1-pre-2/zyrln-2.1-pre-2-android.apk). Copy the config, open Zyrln, tap **Import from Clipboard**, then **Connect**. Allow the VPN prompt the first time. On a computer, see [desktop setup](#windows-linux-or-macos).
 
 **No config?** For other sites and apps, ask someone you trust for one or [set up your own relay](docs/relay-setup.md). To try Google services, [Direct mode](#direct-mode-no-relay-config) needs no config.
 
